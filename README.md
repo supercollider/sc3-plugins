@@ -109,11 +109,8 @@ ambisonics) subproject.
         * `sc3-plugins/build/$ cmake -DNOVA_DISK_IO=OFF ..`
     * All other UGens are built by default
 + Build without supernova plugins
-    * (default=ON)
     * `cmake -DSUPERNOVA=OFF ..`
-+ Build Ladspa UGen
-    * (macOS AND LINUX ONLY, default=ON)
-    * `sc3-plugins/build/$ cmake -DLADSPA=ON ..`
+    * (supernova plugins are enabled by default)
 + Install libraries in suffixed `lib` directory (eg. `lib64`)
     * (64-BIT LINUX ONLY)
     * `cmake -DLIB_SUFFIX=64`
