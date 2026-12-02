@@ -1800,7 +1800,7 @@ float wrapphase(float phase){
 	if (bufnum >= world->mNumSndBufs) { \
 		int localBufNum = bufnum - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->mNumLocalSndBufs) { \
 			unit->m_buf = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			bufnum = 0; \
@@ -1857,7 +1857,7 @@ float wrapphase(float phase){
     if (ibufnum >= world->mNumSndBufs) { \
 	int localBufNum = ibufnum - world->mNumSndBufs; \
 	Graph *parent = unit->mParent; \
-	if(localBufNum <= parent->localBufNum) { \
+	if(localBufNum < parent->mNumLocalSndBufs) { \
 	    buf = parent->mLocalSndBufs + localBufNum; \
 	} else { \
 	    buf = world->mSndBufs; \

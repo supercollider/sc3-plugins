@@ -195,7 +195,7 @@ static SndBuf * ConvGetBuffer(Unit * unit, uint32 bufnum, const char * ugenName,
 	if (bufnum >= world->mNumSndBufs) {
 		int localBufNum = bufnum - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if (localBufNum <= parent->localMaxBufNum) {
+		if (localBufNum <= parent->mNumLocalSndBufs) {
 			buf = parent->mLocalSndBufs + localBufNum;
 		} else {
 			if (unit->mWorld->mVerbosity > -1)

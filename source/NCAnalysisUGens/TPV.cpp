@@ -366,7 +366,7 @@ void newframe(TPV *unit, int ibufnum) {
     if (ibufnum >= world->mNumSndBufs) { 
         int localBufNum = ibufnum - world->mNumSndBufs; 
         Graph *parent = unit->mParent; 
-        if(localBufNum <= parent->localBufNum) { 
+        if(localBufNum < parent->mNumLocalSndBufs) { 
             buf = parent->mLocalSndBufs + localBufNum; 
         } else { 
             buf = world->mSndBufs; 
