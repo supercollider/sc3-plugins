@@ -387,7 +387,7 @@ void MedianSeparation_next( MedianSeparation *unit, int inNumSamples ) {
             if (bufnum1 >= world->mNumSndBufs) {
                 int localBufNum = bufnum1 - world->mNumSndBufs;
                 Graph *parent = unit->mParent;
-                if(localBufNum <= parent->localBufNum) {
+                if(localBufNum < parent->mNumLocalSndBufs) {
                     buf1 = parent->mLocalSndBufs + localBufNum;
                 } else {
                     buf1 = world->mSndBufs;
@@ -401,7 +401,7 @@ void MedianSeparation_next( MedianSeparation *unit, int inNumSamples ) {
             if (bufnum2 >= world->mNumSndBufs) {
                 int localBufNum = bufnum2 - world->mNumSndBufs;
                 Graph *parent = unit->mParent;
-                if(localBufNum <= parent->localBufNum) {
+                if(localBufNum < parent->mNumLocalSndBufs) {
                     buf2 = parent->mLocalSndBufs + localBufNum;
                 } else {
                     buf2 = world->mSndBufs;

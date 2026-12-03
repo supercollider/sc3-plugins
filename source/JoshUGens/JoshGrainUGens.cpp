@@ -718,7 +718,7 @@ inline double sc_gloop(double in, double hi)
 	if (bufnum >= world->mNumSndBufs) { \
 		int localBufNum = bufnum - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->mNumLocalSndBufs) { \
 			grain->m_buf = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			bufnum = 0; \
@@ -6741,7 +6741,7 @@ inline float grain_in_at(Unit* unit, int index, int offset)
 	if (bufnum >= world->mNumSndBufs) {								\
 		int localBufNum = bufnum - world->mNumSndBufs;				\
 		Graph *parent = unit->mParent;								\
-		if(localBufNum <= parent->localBufNum) {					\
+		if(localBufNum < parent->mNumLocalSndBufs) {					\
 			buf = parent->mLocalSndBufs + localBufNum;				\
 		} else {													\
 			bufnum = 0;												\

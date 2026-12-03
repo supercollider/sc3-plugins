@@ -76,7 +76,7 @@ bool Cepstrum_next_common(Cepstrum* unit, float fbufnum_spec, float fbufnum_ceps
 	if (ibufnum_ceps >= world->mNumSndBufs) {
 		int localBufNum = ibufnum_ceps - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->mNumLocalSndBufs) {
 			buf_ceps = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf_ceps = world->mSndBufs;
@@ -88,7 +88,7 @@ bool Cepstrum_next_common(Cepstrum* unit, float fbufnum_spec, float fbufnum_ceps
 	if (ibufnum_spec >= world->mNumSndBufs) {
 		int localBufNum = ibufnum_spec - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->mNumLocalSndBufs) {
 			buf_spec = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf_spec = world->mSndBufs;
