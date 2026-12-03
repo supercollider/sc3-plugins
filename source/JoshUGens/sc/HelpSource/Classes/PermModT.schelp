@@ -10,8 +10,8 @@ The size of the buffer depends on the "outfreq" parameter, the size of the chunk
 The difference with the link::Classes/PermMod:: UGen is that it generates a "tail" as the remainder of the ratio of "outfreq" and "infreq", since
 in most cases the permutation won't be able to do an integer number of odd-even cycles inside the buffer, leaving some samples.
 
-When the buffer is reaching the end, it behaves in two ways: if the buffer contains an integer number of odd-even couples, 
-it copies the remaining samples to fill the buffer (the tail) directly from the input; if there is a last spare odd chunk, 
+When the buffer is reaching the end, it behaves in two ways: if the buffer contains an integer number of odd-even couples,
+it copies the remaining samples to fill the buffer (the tail) directly from the input; if there is a last spare odd chunk,
 it commutes it with the tail.
 
 To avoid bad behaviour, "infreq" and "outfreq" parameters must always be strictly > 0 and <= double the input samplerate.
@@ -44,7 +44,7 @@ EXAMPLES::
 
 code::
 // Permute a simple sinusoid:
-{PermModT.ar(SinOsc.ar(220),280,1600)}.play 
+{PermModT.ar(SinOsc.ar(220),280,1600)}.play
 
 // Modulate both outfreq and infreq parameters with the mouse:
 {PermModT.ar(SinOsc.ar(220), MouseX.kr(500, 1200), MouseY.kr(1200,4000))}.play //Remember to avoid the outfreq>infreq case!

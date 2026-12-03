@@ -24,8 +24,8 @@ Since chunks must contain an integer number of samples, some frequencies yield t
 ARGUMENT:: pattern
 An array of integers representing the pattern you wish the chunks to be follow. For example, patterns like [0,1], [0,1,2] won't result in any
 permutation, while a [1,0] will yield the same result as an link::Classes/PermMod:: UGen with the same "freq" parameter.
-In order to function, the pattern must consist only of scrambles of sequencial positive numbers. Thus, patterns like [0,-2,1] , [1,4,5,5] or [0,1,1,2] 
-won't be accepted. 
+In order to function, the pattern must consist only of scrambles of sequencial positive numbers. Thus, patterns like [0,-2,1] , [1,4,5,5] or [0,1,1,2]
+won't be accepted.
 
 argument::mul
 Output will be multiplied by this value.
