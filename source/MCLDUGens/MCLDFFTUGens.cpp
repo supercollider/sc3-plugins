@@ -150,7 +150,7 @@ struct PV_ExtractRepeat : Unit {
 	if (ibufnum >= world->mNumSndBufs) { \
 		int localBufNum = ibufnum - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->mNumLocalSndBufs) { \
 			buf = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			buf = world->mSndBufs; \
@@ -171,7 +171,7 @@ struct PV_ExtractRepeat : Unit {
 	if (ibufnum >= world->mNumSndBufs) { \
 		int localBufNum = ibufnum - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->mNumLocalSndBufs) { \
 			buf = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			buf = world->mSndBufs; \
@@ -193,7 +193,7 @@ struct PV_ExtractRepeat : Unit {
 	if (ibufnum1 >= world->mNumSndBufs) { \
 		int localBufNum = ibufnum1 - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->mNumLocalSndBufs) { \
 			buf1 = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			buf1 = world->mSndBufs; \
@@ -205,7 +205,7 @@ struct PV_ExtractRepeat : Unit {
 	if (ibufnum2 >= world->mNumSndBufs) { \
 		int localBufNum = ibufnum2 - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->mNumLocalSndBufs) { \
 			buf2 = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			buf2 = world->mSndBufs; \
@@ -418,7 +418,7 @@ void FFTSubbandPower_next(FFTSubbandPower *unit, int inNumSamples)
 	if (ibufnum >= world->mNumSndBufs) {
 		int localBufNum = ibufnum - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->mNumLocalSndBufs) {
 			buf = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf = world->mSndBufs;
@@ -1088,7 +1088,7 @@ void PV_Whiten_next(PV_Whiten *unit, int inNumSamples){
 	if (ibufnum1 >= world->mNumSndBufs) {
 		int localBufNum = ibufnum1 - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->mNumLocalSndBufs) {
 			buf1 = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf1 = world->mSndBufs;
@@ -1100,7 +1100,7 @@ void PV_Whiten_next(PV_Whiten *unit, int inNumSamples){
 	if (ibufnum2 >= world->mNumSndBufs) {
 		int localBufNum = ibufnum2 - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->mNumLocalSndBufs) {
 			buf2 = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf2 = world->mSndBufs;
@@ -1205,7 +1205,7 @@ void FFTSubbandFlatness_next(FFTSubbandFlatness *unit, int inNumSamples)
 	if (ibufnum >= world->mNumSndBufs) {
 		int localBufNum = ibufnum - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->mNumLocalSndBufs) {
 			buf = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf = world->mSndBufs;
@@ -1586,7 +1586,7 @@ void PV_MagMulAdd_next(PV_Unit *unit, int inNumSamples)
 		if (bufnum >= world->mNumSndBufs) { \
 			int localBufNum = bufnum - world->mNumSndBufs; \
 			Graph *parent = unit->mParent; \
-			if(localBufNum <= parent->localBufNum) { \
+			if(localBufNum < parent->mNumLocalSndBufs) { \
 				unit->m_buf = parent->mLocalSndBufs + localBufNum; \
 			} else { \
 				bufnum = 0; \

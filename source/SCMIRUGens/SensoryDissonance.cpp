@@ -128,7 +128,7 @@ void SensoryDissonance_next_k( SensoryDissonance *unit, int inNumSamples ) {
 		if (ibufnum >= world->mNumSndBufs) {
 			int localBufNum = ibufnum - world->mNumSndBufs;
 			Graph *parent = unit->mParent;
-			if(localBufNum <= parent->localBufNum) {
+			if(localBufNum < parent->mNumLocalSndBufs) {
 				buf = parent->mLocalSndBufs + localBufNum;
 			} else {
 				buf = world->mSndBufs;
@@ -410,7 +410,7 @@ void SpectralEntropy_next_k( SpectralEntropy *unit, int inNumSamples ) {
 		if (ibufnum >= world->mNumSndBufs) {
 			int localBufNum = ibufnum - world->mNumSndBufs;
 			Graph *parent = unit->mParent;
-			if(localBufNum <= parent->localBufNum) {
+			if(localBufNum < parent->mNumLocalSndBufs) {
 				buf = parent->mLocalSndBufs + localBufNum;
 			} else {
 				buf = world->mSndBufs;

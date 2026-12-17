@@ -175,7 +175,7 @@ inline double sc_gloop(double in, double hi) {
 inline const SndBuf* findBuf(uint32_t& bufnum, const World* world, const Graph* parent) {
     if (bufnum >= world->mNumSndBufs) {
         int localBufNum = bufnum - world->mNumSndBufs;
-        if (localBufNum <= parent->localBufNum) {
+        if (localBufNum < parent->mNumLocalSndBufs) {
             return parent->mLocalSndBufs + localBufNum;
         } else {
             bufnum = 0;

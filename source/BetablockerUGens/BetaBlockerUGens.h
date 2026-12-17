@@ -17,7 +17,7 @@
 		if (bufnum >= world->mNumSndBufs) { \
 			int localBufNum = bufnum - world->mNumSndBufs; \
 			Graph *parent = unit->mParent; \
-			if(localBufNum <= parent->localBufNum) { \
+			if(localBufNum < parent->mNumLocalSndBufs) { \
 				unit->m_buf = parent->mLocalSndBufs + localBufNum; \
 			} else { \
 				bufnum = 0; \
@@ -46,7 +46,7 @@
 		if (bufnum >= world->mNumSndBufs) { \
 			int localBufNum = bufnum - world->mNumSndBufs; \
 			Graph *parent = unit->mParent; \
-			if(localBufNum <= parent->localBufNum) { \
+			if(localBufNum < parent->mNumLocalSndBufs) { \
 				unit->m_buf = parent->mLocalSndBufs + localBufNum; \
 			} else { \
 				bufnum = 0; \

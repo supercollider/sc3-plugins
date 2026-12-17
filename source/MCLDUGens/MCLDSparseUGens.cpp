@@ -99,7 +99,7 @@ static double innerproductWithDictAtom(const float* input, const float* dict, co
         if (bufnum >= world->mNumSndBufs) { \
                 int localBufNum = bufnum - world->mNumSndBufs; \
                 Graph *parent = unit->mParent; \
-                if(localBufNum <= parent->localBufNum) { \
+                if(localBufNum < parent->mNumLocalSndBufs) { \
                         buf = parent->mLocalSndBufs + localBufNum; \
                 } else { \
                         bufnum = 0; \
