@@ -41,6 +41,12 @@ the user app support directory (where the Extensions folder is) with the menu it
 "File->Open user support directory". On macOS, you can open a finder window and press `Cmd+Shift+G` and enter the
 name of the directory.
 
+Beside the binary downloads, each release also provides a source tarball archive. Tarballs are signed with a detached signature (`.asc`) using the following GPG key:
+
+* Signer: `Marcin Paczkowski <marcin.piotr.paczkowski@gmail.com>`
+* Fingerprint: `2E1C 4FC2 F6BB 58FA 157B  21B8 064B 501E B740 5F04X`
+* Public Key: https://github.com/dyfer.gpg
+
 ## Compile from source
 
 Download both the SuperCollider source and the source for this repository:
