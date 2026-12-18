@@ -1,5 +1,5 @@
 cmake_minimum_required (VERSION 3.12)
-project (sc3-plugins)
+project (sc3-plugins VERSION 3.15.0) # update version number before making a release
 
 set(NOVA_SIMD_MISSING_ERROR "The nova-simd source code is missing in \
 ${CMAKE_CURRENT_SOURCE_DIR}/external_libraries/nova-simd.\n This probably \
@@ -39,9 +39,20 @@ else()
 	message(STATUS "Using SC source located at ${SC_PATH}")
 endif()
 
-include("${SC_PATH}/SCVersion.txt")
-set(PROJECT_VERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}${PROJECT_VERSION_PATCH}")
-message(STATUS "Building plugins for SuperCollider version: ${PROJECT_VERSION}")
+# we use a function instead of including the SCVersion.txt file directly 
+# to isolate the scope of the variables defined in that file (PROJECT_VERSION_MAJOR etc.)
+function(load_scversion file_path)
+  if(NOT EXISTS "${file_path}")
+    message(WARNING "SCVersion file not found: ${file_path}")
+    return()
+  endif()
+  include("${file_path}")
+  if(DEFINED SC_VERSION)
+    set(SC_VERSION "${SC_VERSION}" PARENT_SCOPE)
+  endif()
+endfunction()
+load_scversion("${SC_PATH}/SCVersion.txt")
+message(STATUS "Building plugins version ${PROJECT_VERSION} for SuperCollider ${SC_VERSION}")
 
 option(SUPERNOVA "Build plugins for supernova" ON)
 
@@ -216,11 +227,6 @@ endif()
 
 #############################################
 # CPack support
-
-set(CPACK_PACKAGE_VERSION_MAJOR ${PROJECT_VERSION_MAJOR})
-set(CPACK_PACKAGE_VERSION_MINOR ${PROJECT_VERSION_MINOR})
-set(CPACK_PACKAGE_VERSION_PATCH ${PROJECT_VERSION_PATCH})
-set(CPACK_PACKAGE_VERSION ${PROJECT_VERSION})
 
 if(WIN32)
     set(CPACK_GENERATOR ZIP)
