@@ -23,6 +23,13 @@ Cesprum UGens for SuperCollider, by Dan Stowell.
 #include "FFT_UGens.h"
 #include "SC_fftlib.h" // for Cepstrum and reverse
 
+// TODO: consider using one of the buffer macros in SC_Unit.h
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 // Used by Cepstrum
 #define SMALLEST_NUM_FOR_LOG 2e-42
 
@@ -76,7 +83,7 @@ bool Cepstrum_next_common(Cepstrum* unit, float fbufnum_spec, float fbufnum_ceps
 	if (ibufnum_ceps >= world->mNumSndBufs) {
 		int localBufNum = ibufnum_ceps - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
 			buf_ceps = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf_ceps = world->mSndBufs;
@@ -88,7 +95,7 @@ bool Cepstrum_next_common(Cepstrum* unit, float fbufnum_spec, float fbufnum_ceps
 	if (ibufnum_spec >= world->mNumSndBufs) {
 		int localBufNum = ibufnum_spec - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
 			buf_spec = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf_spec = world->mSndBufs;

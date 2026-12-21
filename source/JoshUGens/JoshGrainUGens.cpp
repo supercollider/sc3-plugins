@@ -30,17 +30,12 @@
 #include "SC_PlugIn.h"
 #include <stdio.h>
 
-// macros to put rgen state in registers
-#define RGET \
-	RGen& rgen = *unit->mParent->mRGen; \
-	uint32 s1 = rgen.s1; \
-	uint32 s2 = rgen.s2; \
-	uint32 s3 = rgen.s3;
-
-#define RPUT \
-	rgen.s1 = s1; \
-	rgen.s2 = s2; \
-	rgen.s3 = s3;
+// TODO: consider using one of the buffer macros in SC_Unit.h
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
 
 const double sqrt3 = sqrt(3.);
 const double sqrt3div6 = sqrt(3.) * 0.1666666667;
@@ -718,7 +713,7 @@ inline double sc_gloop(double in, double hi)
 	if (bufnum >= world->mNumSndBufs) { \
 		int localBufNum = bufnum - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 			grain->m_buf = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			bufnum = 0; \
@@ -6741,7 +6736,7 @@ inline float grain_in_at(Unit* unit, int index, int offset)
 	if (bufnum >= world->mNumSndBufs) {								\
 		int localBufNum = bufnum - world->mNumSndBufs;				\
 		Graph *parent = unit->mParent;								\
-		if(localBufNum <= parent->localBufNum) {					\
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {					\
 			buf = parent->mLocalSndBufs + localBufNum;				\
 		} else {													\
 			bufnum = 0;												\

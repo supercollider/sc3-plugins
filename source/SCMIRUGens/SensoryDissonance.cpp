@@ -10,11 +10,16 @@
 //outputs dissonance measure
 //could also output number of detected peaks as an interesting auxilliary noisiness measure (could get average dissonnance per peak from that, though not especially meaingful in itself?)
 
-
 //#define SC_DARWIN
 #include "SC_PlugIn.h"
 #include "FFT_UGens.h"
 
+// TODO: consider using one of the buffer macros in SC_Unit.h
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
 
 InterfaceTable *ft; 
 
@@ -128,7 +133,7 @@ void SensoryDissonance_next_k( SensoryDissonance *unit, int inNumSamples ) {
 		if (ibufnum >= world->mNumSndBufs) {
 			int localBufNum = ibufnum - world->mNumSndBufs;
 			Graph *parent = unit->mParent;
-			if(localBufNum <= parent->localBufNum) {
+			if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
 				buf = parent->mLocalSndBufs + localBufNum;
 			} else {
 				buf = world->mSndBufs;
@@ -410,7 +415,7 @@ void SpectralEntropy_next_k( SpectralEntropy *unit, int inNumSamples ) {
 		if (ibufnum >= world->mNumSndBufs) {
 			int localBufNum = ibufnum - world->mNumSndBufs;
 			Graph *parent = unit->mParent;
-			if(localBufNum <= parent->localBufNum) {
+			if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
 				buf = parent->mLocalSndBufs + localBufNum;
 			} else {
 				buf = world->mSndBufs;

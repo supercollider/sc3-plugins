@@ -20,12 +20,22 @@
 #define __dwg_sc3__
 
 #include "SC_PlugIn.h"
-extern  InterfaceTable *ft;
+
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 #include <float.h>
 #include <math.h>
+
 #ifndef M_PI
 #define M_PI           3.14159265358979323846
 #endif
+
+extern  InterfaceTable *ft;
+
 void volcar(const char *_Message, const char *_File, unsigned _Line);
 
 #define NOASSERTS

@@ -1,6 +1,12 @@
 #ifndef BB_UGENS
 #define BB_UGENS
- 
+
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 #define DETA_CHECK_BUF \
 	if (!bufData) { \
                 unit->mDone = true; \
@@ -17,7 +23,7 @@
 		if (bufnum >= world->mNumSndBufs) { \
 			int localBufNum = bufnum - world->mNumSndBufs; \
 			Graph *parent = unit->mParent; \
-			if(localBufNum <= parent->localBufNum) { \
+			if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 				unit->m_buf = parent->mLocalSndBufs + localBufNum; \
 			} else { \
 				bufnum = 0; \
@@ -46,7 +52,7 @@
 		if (bufnum >= world->mNumSndBufs) { \
 			int localBufNum = bufnum - world->mNumSndBufs; \
 			Graph *parent = unit->mParent; \
-			if(localBufNum <= parent->localBufNum) { \
+			if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 				unit->m_buf = parent->mLocalSndBufs + localBufNum; \
 			} else { \
 				bufnum = 0; \

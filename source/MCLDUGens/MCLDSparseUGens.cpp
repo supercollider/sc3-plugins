@@ -4,6 +4,13 @@
 // realtime Matching Pursuit ugen
 // (c) Dan Stowell 2012. All rights reserved.
 
+// TODO: consider using one of the buffer macros in SC_Unit.h
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 static InterfaceTable *ft;
 
 struct MatchingPbase : public Unit
@@ -99,7 +106,7 @@ static double innerproductWithDictAtom(const float* input, const float* dict, co
         if (bufnum >= world->mNumSndBufs) { \
                 int localBufNum = bufnum - world->mNumSndBufs; \
                 Graph *parent = unit->mParent; \
-                if(localBufNum <= parent->localBufNum) { \
+                if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
                         buf = parent->mLocalSndBufs + localBufNum; \
                 } else { \
                         bufnum = 0; \

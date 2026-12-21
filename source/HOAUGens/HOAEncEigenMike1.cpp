@@ -1463,10 +1463,6 @@ static std::string normalizeClassName(const std::string& name)
 
 extern "C"
 {
-#ifdef SC_API_EXPORT
-    FAUST_EXPORT int api_version(void);
-#endif
-    FAUST_EXPORT void load(InterfaceTable*);
     void Faust_next(Faust*, int);
     void Faust_next_copy(Faust*, int);
     void Faust_next_clear(Faust*, int);
@@ -1641,11 +1637,8 @@ void Faust_Dtor(Faust* unit)  // module destructor
     RTFree(unit->mWorld, unit->mDSP);
 }
 
-#ifdef SC_API_EXPORT
-FAUST_EXPORT int api_version(void) { return sc_api_version; }
-#endif
 
-FAUST_EXPORT void load(InterfaceTable* inTable)
+PluginLoad(HOAEncEigenMike1)
 {
     ft = inTable;
 
@@ -1661,10 +1654,6 @@ FAUST_EXPORT void load(InterfaceTable* inTable)
     }
   
     name = normalizeClassName(name);
-
-#if defined(F2SC_DEBUG_MES) & defined(SC_API_EXPORT)
-    Print("Faust: supercollider.cpp: sc_api_version = %d\n", sc_api_version);
-#endif
 
     if (name.empty()) {
         // Catch empty name
@@ -1695,12 +1684,6 @@ FAUST_EXPORT void load(InterfaceTable* inTable)
     Print("Faust: %s numControls=%d\n", name.c_str(), g_numControls);
 #endif // F2SC_DEBUG_MES
 }
-
-#ifdef SUPERNOVA 
-extern "C" FAUST_EXPORT int server_type(void) { return sc_server_supernova; }
-#else
-extern "C" FAUST_EXPORT int server_type(void) { return sc_server_scsynth; }
-#endif
 
 // EOF
 

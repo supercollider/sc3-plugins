@@ -25,6 +25,13 @@
 //#include "SCComplex.h"
 #include "FFT_UGens.h"
 
+// TODO: consider using one of the buffer macros in SC_Unit.h
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 #define PV_GET_BUF2_FCOMPARE \
 	float fbufnum1 = ZIN0(0); \
 	float fbufnum2 = ZIN0(1); \
@@ -38,7 +45,7 @@
 	if (ibufnum1 >= world->mNumSndBufs) { \
 		int localBufNum = ibufnum1 - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 			buf1 = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			buf1 = world->mSndBufs; \
@@ -49,7 +56,7 @@
 	if (ibufnum2 >= world->mNumSndBufs) { \
 		int localBufNum = ibufnum2 - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 			buf2 = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			buf2 = world->mSndBufs; \

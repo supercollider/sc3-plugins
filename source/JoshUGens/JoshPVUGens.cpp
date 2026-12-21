@@ -15,17 +15,12 @@
 #include "SCComplex.h"
 #include "SC_PlugIn.h"
 
-// macros to put rgen state in registers
-#define RGET \
-	RGen& rgen = *unit->mParent->mRGen; \
-	uint32 s1 = rgen.s1; \
-	uint32 s2 = rgen.s2; \
-	uint32 s3 = rgen.s3;
-
-#define RPUT \
-	rgen.s1 = s1; \
-	rgen.s2 = s2; \
-	rgen.s3 = s3;
+// TODO: consider using one of the buffer macros in SC_Unit.h
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
 
 InterfaceTable *ft;
 
@@ -1800,7 +1795,7 @@ float wrapphase(float phase){
 	if (bufnum >= world->mNumSndBufs) { \
 		int localBufNum = bufnum - world->mNumSndBufs; \
 		Graph *parent = unit->mParent; \
-		if(localBufNum <= parent->localBufNum) { \
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 			unit->m_buf = parent->mLocalSndBufs + localBufNum; \
 		} else { \
 			bufnum = 0; \
@@ -1857,7 +1852,7 @@ float wrapphase(float phase){
     if (ibufnum >= world->mNumSndBufs) { \
 	int localBufNum = ibufnum - world->mNumSndBufs; \
 	Graph *parent = unit->mParent; \
-	if(localBufNum <= parent->localBufNum) { \
+	if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 	    buf = parent->mLocalSndBufs + localBufNum; \
 	} else { \
 	    buf = world->mSndBufs; \
