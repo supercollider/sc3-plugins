@@ -30,6 +30,12 @@
 #include "SC_PlugIn.h"
 #include <stdint.h>
 
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 #define ATS_BAND_WIDTH { 100.0, 100.0, 100.0, 100.0, 110.0, 120.0, 140.0, 150.0, 160.0, 190.0, 210.0, 240.0, 280.0, 320.0, 380.0, 450.0, 550.0, 700.0, 900.0, 1100.0, 1300.0, 1800.0, 2500.0, 3500.0, 4500.0}
 #define ATS_CENTER_FREQ {50.0, 150.0, 250.0, 350.0, 455.0, 570.0, 700.0, 845.0, 1000.0, 1175.0, 1375.0, 1600.0, 1860.0, 2160.0, 2510.0, 2925.0, 3425.0, 4050.0, 4850.0, 5850.0, 7050.0, 8600.0, 10750.0, 13750.0, 17750.0}
 #define ATS_OFFSET1 {0, 2, 3, 2, 3}
@@ -37,22 +43,8 @@
 #define P2F 6.283185f
 #define PI 3.1415926535898f
 
-
 // band edges from atsa
 //{ 0.0, 100.0, 200.0, 300.0, 400.0, 510.0, 630.0, 770.0, 920.0,  1080.0, 1270.0, 1480.0, 1720.0, 2000.0, 2320.0, 2700.0, 3150.0, 3700.0, 4400.0, 5300.0, 6400.0, 7700.0, 9500.0, 12000.0, 15500.0, 20000.0}
-
-// macros to put rgen state in registers
-#define RGET \
-	RGen& rgen = *unit->mParent->mRGen; \
-	uint32 s1 = rgen.s1; \
-	uint32 s2 = rgen.s2; \
-	uint32 s3 = rgen.s3;
-
-#define RPUT \
-	rgen.s1 = s1; \
-	rgen.s2 = s2; \
-	rgen.s3 = s3;
-
 
 const int kMaxGrains = 64;
 
@@ -83,7 +75,7 @@ inline double sc_gloop(double in, double hi)
     if (bufnum >= world->mNumSndBufs) { \
 	int localBufNum = bufnum - world->mNumSndBufs; \
 	Graph *parent = unit->mParent; \
-	if(localBufNum <= parent->localBufNum) { \
+	if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 	    buf = parent->mLocalSndBufs + localBufNum; \
 	    } else { \
 	    bufnum = 0; \

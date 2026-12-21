@@ -28,7 +28,13 @@
 #include "SC_PlugIn.h"
 #include "FFT_UGens.h"
 
-InterfaceTable *ft; 
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
+InterfaceTable *ft;
 
 //hard coded FFT size
 #define N 4096
@@ -232,7 +238,7 @@ void KeyMode_calculatekey(KeyMode *unit, uint32 ibufnum)
     if (ibufnum >= world->mNumSndBufs) { 
 		int localBufNum = ibufnum - world->mNumSndBufs; 
 		Graph *parent = unit->mParent; 
-		if(localBufNum <= parent->localBufNum) { 
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
 			buf = parent->mLocalSndBufs + localBufNum; 
 		} else { 
 			buf = world->mSndBufs; 

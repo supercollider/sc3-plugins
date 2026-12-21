@@ -19,11 +19,18 @@
  */
 
 //Nick Collins 16/9/2014
+
 //Beat Statistics; using first stages of a beat tracker. Form beat histogram, then take (assumed tempo independent) statistics: entropy, ratio of first to second peak, harmonicity (how much explained by multiple positions relating to main peak)
 //44.1KHz only, precalculated ERB arrays
 
 #include "SC_PlugIn.h"
 #include "FFT_UGens.h"
+
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
 
 InterfaceTable *ft; 
 
@@ -198,7 +205,7 @@ void BeatStatistics_calculate(BeatStatistics *unit, uint32 ibufnum)
     if (ibufnum >= world->mNumSndBufs) { 
 		int localBufNum = ibufnum - world->mNumSndBufs; 
 		Graph *parent = unit->mParent; 
-		if(localBufNum <= parent->localBufNum) { 
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
 			buf = parent->mLocalSndBufs + localBufNum; 
 		} else { 
 			buf = world->mSndBufs; 

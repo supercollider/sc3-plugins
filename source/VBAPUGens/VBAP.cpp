@@ -73,6 +73,12 @@ use or for distribution:
 #include <limits>
 #include <stdio.h>
 
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 #ifdef NOVA_SIMD
 #include "simd_memory.hpp"
 #include "simd_binary_arithmetic.hpp"
@@ -605,7 +611,7 @@ static void VBAP_Ctor(VBAP* unit)
 	if (ibufnum >= world->mNumSndBufs) {
 		int localBufNum = ibufnum - world->mNumSndBufs;
 		Graph *parent = unit->mParent;
-		if(localBufNum <= parent->localBufNum) {
+		if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
 			buf = parent->mLocalSndBufs + localBufNum;
 		} else {
 			buf = world->mSndBufs;

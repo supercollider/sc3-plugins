@@ -36,14 +36,17 @@
 //synthesis seems to be the most expensive part
 //Hanning window ten times better
 
-
-
 //InterfaceTable *ft;
 
 //const int g_maxpeaks = 80;
 #include "NCAnalysis.h"
 #include <stdio.h>
 
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
 
 //cubic interpolation of phase parameters for formula (37) where t is from 0 to 1 as interpolation parameter
 struct PartialTrack {
@@ -366,7 +369,7 @@ void newframe(TPV *unit, int ibufnum) {
     if (ibufnum >= world->mNumSndBufs) { 
         int localBufNum = ibufnum - world->mNumSndBufs; 
         Graph *parent = unit->mParent; 
-        if(localBufNum <= parent->localBufNum) { 
+        if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
             buf = parent->mLocalSndBufs + localBufNum; 
         } else { 
             buf = world->mSndBufs; 

@@ -29,6 +29,11 @@
 #include <stdlib.h>
 #include "FFT_UGens.h"
 
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
 
 //InterfaceTable *ft; 
 
@@ -387,7 +392,7 @@ void MedianSeparation_next( MedianSeparation *unit, int inNumSamples ) {
             if (bufnum1 >= world->mNumSndBufs) {
                 int localBufNum = bufnum1 - world->mNumSndBufs;
                 Graph *parent = unit->mParent;
-                if(localBufNum <= parent->localBufNum) {
+                if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
                     buf1 = parent->mLocalSndBufs + localBufNum;
                 } else {
                     buf1 = world->mSndBufs;
@@ -401,7 +406,7 @@ void MedianSeparation_next( MedianSeparation *unit, int inNumSamples ) {
             if (bufnum2 >= world->mNumSndBufs) {
                 int localBufNum = bufnum2 - world->mNumSndBufs;
                 Graph *parent = unit->mParent;
-                if(localBufNum <= parent->localBufNum) {
+                if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
                     buf2 = parent->mLocalSndBufs + localBufNum;
                 } else {
                     buf2 = world->mSndBufs;

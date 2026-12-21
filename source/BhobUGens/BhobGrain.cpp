@@ -23,6 +23,12 @@ SuperCollider real time audio synthesis system
 
 #include "SC_PlugIn.h"
 
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 static InterfaceTable* ft;
 
 struct Grain2 {
@@ -175,7 +181,7 @@ inline double sc_gloop(double in, double hi) {
 inline const SndBuf* findBuf(uint32_t& bufnum, const World* world, const Graph* parent) {
     if (bufnum >= world->mNumSndBufs) {
         int localBufNum = bufnum - world->mNumSndBufs;
-        if (localBufNum <= parent->localBufNum) {
+        if (localBufNum < parent->NUM_LOCAL_SNDBUFS) {
             return parent->mLocalSndBufs + localBufNum;
         } else {
             bufnum = 0;

@@ -1,5 +1,11 @@
 #include "SC_PlugIn.h"
 
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 static InterfaceTable *ft;
 
 struct Logger : public Unit
@@ -118,7 +124,7 @@ extern "C"
 				if (bufnum >= world->mNumSndBufs) { \
 					int localBufNum = bufnum - world->mNumSndBufs; \
 					Graph *parent = unit->mParent; \
-					if(localBufNum <= parent->localBufNum) { \
+					if(localBufNum < parent->NUM_LOCAL_SNDBUFS) { \
 						unit->m_buf = parent->mLocalSndBufs + localBufNum; \
 					} else { \
 						bufnum = 0; \

@@ -7,6 +7,12 @@
 #include "SC_PlugIn.h"
 #include "FFT_UGens.h"
 
+#ifdef SC_API_VERSION // SC >= 3.15
+#    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
+#else // SC < 3.15
+#    define NUM_LOCAL_SNDBUFS localBufNum
+#endif
+
 //Dec 6th 2013 added options for per frame normalisation, choice of octave ratio (allowing aggregation, say half-octave bands over 5 octave span, Bohlen-Pierce scale etc)
 
 
@@ -228,7 +234,7 @@ void Chromagram_next_k( Chromagram *unit, int inNumSamples ) {
 		if (ibufnum >= world->mNumSndBufs) {
 			int localBufNum = ibufnum - world->mNumSndBufs;
 			Graph *parent = unit->mParent;
-			if(localBufNum <= parent->localBufNum) {
+			if(localBufNum < parent->NUM_LOCAL_SNDBUFS) {
 				buf = parent->mLocalSndBufs + localBufNum;
 			} else {
 				buf = world->mSndBufs;
