@@ -1,5 +1,6 @@
 #include "SC_PlugIn.h"
 
+// TODO: consider using one of the buffer macros in SC_Unit.h
 #ifdef SC_API_VERSION // SC >= 3.15
 #    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
 #else // SC < 3.15

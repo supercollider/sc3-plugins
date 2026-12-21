@@ -4,6 +4,7 @@
 // realtime Matching Pursuit ugen
 // (c) Dan Stowell 2012. All rights reserved.
 
+// TODO: consider using one of the buffer macros in SC_Unit.h
 #ifdef SC_API_VERSION // SC >= 3.15
 #    define NUM_LOCAL_SNDBUFS mNumLocalSndBufs
 #else // SC < 3.15
