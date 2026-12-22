@@ -5556,8 +5556,10 @@ void Faust_Dtor(Faust* unit)  // module destructor
     }
     
     // delete dsp
-    unit->mDSP->~FAUSTCLASS();
-    RTFree(unit->mWorld, unit->mDSP);
+    if (unit->mDSP) {
+      unit->mDSP->~FAUSTCLASS();
+      RTFree(unit->mWorld, unit->mDSP);
+    }
 }
 
 PluginLoad(GreyholeRaw)
