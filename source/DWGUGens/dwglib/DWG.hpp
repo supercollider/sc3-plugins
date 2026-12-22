@@ -85,6 +85,7 @@ void classname##_Dtor(classname* unit){unit->~classname();}
 void classname##_Ctor(classname* unit){new(unit) classname(unit);SETCALC(classname##_next);ClearUnitOutputs(unit, 1);}\
 void classname##_Dtor(classname* unit){unit->~classname();}
 
+#define SCWrapClassT SCWrapClassZeroInit
 
 inline bool approximatelyEqual(float a, float b, float epsilon = 1e-7f)
 {
@@ -95,64 +96,33 @@ inline bool approximatelyEqual(float a, float b, float epsilon = 1e-7f)
 float PhaseDelay(float f,float* B,int sizeB,float* A,int sizeA,float FS);
 float PhaseDelayDerive(float omega,float* B,int sizeB,float* A,int sizeA,float delta=0.0005);
 float groupdelay(float f,float *B,int sizeB,float *A,int sizeA,float FS);
+float PhaseIIR(float omega,float* B,int sizeB,float* A,int sizeA);
 long Nchoose(long n, long k);
 float ValimakiDispersion(float B, float f, int M);
 void kill_denormals(float &val);
 void kill_denormals(double &val);
 ///////////////////////////
-//Circular BufferT
-template<int size>
-class CircularBufferTBase
-{
-	public:
-	float Buffer[size];
-	int buffer_size;
-	int pointer;
-	CircularBufferTBase(){
-		pointer = 0;
-		buffer_size = size;
-		memset(Buffer, 0, size * sizeof(float));
-		//Print("CircularBufferTBase\n");
-	}
-	void push(float a){
-		pointer--;
-		if(pointer < 0)
-			pointer = size - 1;
-		Buffer[pointer] = a;
-	}
-	void push(float a,int pos){
-		Buffer[pointerInRange(pointer + pos)] = a;
-	}
-	void add(float a,int pos){
-		int posr = pointerInRange(pointer + pos);
-		Buffer[posr] += a;
-	}
-	void set(float a,int pos){
-		int posr = pointerInRange(pointer + pos);
-		Buffer[posr] = a;
-	}
-	virtual int pointerInRange(int p)=0;
-	float get()
-	{
-		return Buffer[pointer];
-	}
-	float get(int pos)
-	{
-		return Buffer[pointerInRange(pointer + pos)];
-	}
 
-	virtual float delay(int pos)=0;
-};
 template<int size>
-class CircularBufferT : public CircularBufferTBase<size>
+class CircularBufferT 
 {
 	public:
+    float Buffer[size];
+	int pointer;
+    CircularBufferT(){
+		pointer = 0;
+		memset(Buffer, 0, size * sizeof(float));
+	}
 	int pointerInRange(int p){
 		p = p%size;
 		if( p < 0 ){ p += size;}
 		return p;
 	}
-
+	inline void inc(){
+        this->pointer--;
+		if(this->pointer < 0)
+			this->pointer = size - 1;
+    }
 	float delay(int pos)
 	{
 		assertv(size >= pos);
@@ -161,31 +131,106 @@ class CircularBufferT : public CircularBufferTBase<size>
 		if( pAl2 < 0 ){ pAl2 += size;}
 		return this->Buffer[pAl2];
 	}
+////////
+	void push(float a){
+        inc();
+		Buffer[pointer] = a;
+	}
+	//void push(float a,int pos){
+	//	Buffer[pointerInRange(pointer + pos)] = a;
+	//}
+	inline void add(float a,int pos){
+		Buffer[pointerInRange(pointer + pos)] += a;
+	}
+    inline void set(float a){
+        Buffer[pointer] = a;
+    }
+	void set(float a,int pos){
+		Buffer[pointerInRange(pointer + pos)] = a;
+	}
 
+	inline float get()
+	{
+		return Buffer[pointer];
+	}
+    float get_tick()
+    {
+        float ret = Buffer[pointer];
+        Buffer[pointer] = 0.0;
+        inc();
+        return ret;
+    }
+	float get(int pos)
+	{
+		return Buffer[pointerInRange(pointer + pos)];
+	}
+    
 };
+
 //((x & (x - 1)) == 0)
 ///////////////////////////
 //Circular Buffer with size power of two
 template<int size>
-class CircularBuffer2POWSizedT : public CircularBufferTBase<size>
+class CircularBuffer2POWSizedT //: public CircularBufferTBase<size>
 {
 	public:
+    float Buffer[size];
+	int pointer;
 	int mask;
-	//static_assert(ispowerof2(size),"Size mus be power of two!!!");
-	CircularBuffer2POWSizedT(){mask = size - 1;//Print("CircularBuffer2POWSizedT\n");
-		//assertv(ispowerof2(size));
 
+	//static_assert(ispowerof2(size),"Size mus be power of two!!!");
+	CircularBuffer2POWSizedT(){
+        mask = size - 1;
+		assertv(ispowerof2(size));
+		pointer = 0;
+		memset(Buffer, 0, size * sizeof(float));
 	}
-	int pointerInRange(int p){
+	inline int pointerInRange(int p){
 		return p & mask;
 	}
-	float delay(int pos)
+    //inline void inc(){this->pointer = (this->pointer - 1) & mask;}
+	inline void inc(){this->pointer = pointerInRange(this->pointer - 1);}
+    //inline void add(float a,int pos){this->Buffer[(this->pointer + pos) & mask] += a;}
+	inline float delay(int pos)
 	{
 		assertv(size >= pos);
-		return this->Buffer[(this->pointer + pos) & mask];
+		//return this->Buffer[(this->pointer + pos) & mask];
+		return this->Buffer[pointerInRange(this->pointer + pos)];
+	}
+///////////////
+	void push(float a){
+        inc();
+		Buffer[pointer] = a;
+	}
+	//void push(float a,int pos){
+	//	Buffer[pointerInRange(pointer + pos)] = a;
+	//}
+	inline void add(float a,int pos){
+		Buffer[pointerInRange(pointer + pos)] += a;
+	}
+    inline void set(float a){
+        Buffer[pointer] = a;
+    }
+	inline void set(float a,int pos){
+		Buffer[pointerInRange(pointer + pos)] = a;
+	}
+
+	inline float get()
+	{
+		return Buffer[pointer];
+	}
+    inline float get_tick()
+    {
+        float ret = Buffer[pointer];
+        Buffer[pointer] = 0.0;
+        inc();
+        return ret;
+    }
+	inline float get(int pos)
+	{
+		return Buffer[pointerInRange(pointer + pos)];
 	}
 };
-
 //3rd order lagrange fractional delay
 template<int size>
 class LagrangeT : public CircularBuffer2POWSizedT<size>
@@ -235,7 +280,8 @@ class LagrangeT : public CircularBuffer2POWSizedT<size>
 		//return this->Buffer[(this->pointer - (int)pos) & this->mask];
 		float sum = 0;
 		for(int i=0; i < 4; i++){
-			sum += this->Buffer[(this->pointer + ptL + i) & this->mask]*h[i];
+			//sum += this->Buffer[(this->pointer + ptL + i) & this->mask]*h[i];
+			sum += this->Buffer[this->pointerInRange(this->pointer + ptL + i)]*h[i];
 		}
 		//DUMPONNAN(sum);
 		return sum;
@@ -419,6 +465,17 @@ class LTIT
 	float groupdelay(float f,float FS){
 		return ::groupdelay(f,KernelB,kernel_sizeB,KernelA,kernel_sizeA,FS);
 	}
+	float phasedelay(float f,float FS){
+		//return ::PhaseDelay(f,KernelB,kernel_sizeB,KernelA,kernel_sizeA,FS);
+		float grpdel = groupdelay(f,FS);
+		float omega = 2.0*M_PI*f/FS;
+		float phdel = grpdel - omega*::PhaseDelayDerive(omega,KernelB,kernel_sizeB,KernelA,kernel_sizeA);
+		return phdel;
+	}
+	float phase(float f,float FS){
+		float omega = 2.0*M_PI*f/FS;
+		return PhaseIIR(omega,KernelB,kernel_sizeB,KernelA,kernel_sizeA);
+	}
 };
 
 /////////////
@@ -444,6 +501,12 @@ class LTITv
 		for(int i=0;i<kernel_sizeA;i++)
 			KernelA[i] = KA[i];
 		dirty_grdel = true;
+	}
+	void postKernel(){
+		for(int i=0;i<kernel_sizeB;i++)
+			Print("KernelB %d %g\n",i,KernelB[i]);
+		for(int i=0;i<kernel_sizeA;i++)
+			Print("KernelA %d %g\n",i,KernelA[i]);
 	}
 	float pushConvol(float a){
 		push(a);
@@ -480,6 +543,9 @@ class LTITv
 		cbufout.push(sum);
 		return sum;
 	}
+    float get(){
+        return cbufout.get();
+    }
 	float groupdelay(float f,float FS){
 		if(dirty_grdel){
 			grdel = ::groupdelay(f,KernelB,kernel_sizeB,KernelA,kernel_sizeA,FS);
@@ -536,6 +602,9 @@ class LTITv<1,1>
 		cbufout = sum;
 		return sum;
 	}
+    float get(){
+        return cbufout;
+    }
 	float groupdelay(float f,float FS){
 		if(dirty_grdel){
 			grdel = ::groupdelay(f,&KernelB,1,&KernelA,1,FS);
@@ -594,7 +663,11 @@ class LTITBv
 		return ::groupdelay(f,KernelB,kernel_sizeB,0,0,FS);
 	}
 };
-///////////////////////////
+
+////////////////////////////////////////////////////////////////////////////////////////////////
+// the same did above with templated classes but with RTAllocation. Why?!
+// RTAlloc madness begin ...
+////////////////////////////////////////////////////////////////////////////////////////////
 //Circular Buffer
 struct CircularBufferBase
 {
@@ -624,7 +697,104 @@ struct CircularBuffer : public CircularBufferBase
 	void allocate(int size);
 	float delay(int pos);
 };
+// for float, double ??
+template<typename T=float>
+struct LTIvT
+{
+	public:
+	Unit *unit;
+	T *KernelB;
+	T *KernelA;
+	int kernel_sizeB;
+	int kernel_sizeA;
+	
+	CircularBuffer cbuf;
+	CircularBuffer cbufout;
 
+	LTIvT(Unit* unit,int sizeB,int sizeA):cbuf(unit,sizeB),cbufout(unit,sizeA){
+		//Print("LTIv construct\n");
+		// for(int i=0;i<sizeB-1;i++){
+			// Print("KernelB %d %g\n",i,KernelB[i]);
+		// }
+		this->unit = unit;
+		kernel_sizeB = sizeB;
+		kernel_sizeA = sizeA;
+		KernelB = (T *)RTAlloc(unit->mWorld,sizeof(T)*sizeB);
+		KernelA = (T *)RTAlloc(unit->mWorld,sizeof(T)*sizeA);
+	};
+	~LTIvT(){
+		RTFree(unit->mWorld,KernelB);
+		RTFree(unit->mWorld,KernelA);
+	};
+
+	void* operator new(size_t sz, Unit* unit) {
+		//Print("LTIv new\n");
+		return RTAlloc(unit->mWorld, sizeof(LTIvT));
+	}
+	void operator delete(void* pObject) {
+		//Print("LTIv delete\n");
+		LTIvT * obj = (LTIvT*)pObject;
+		RTFree(obj->unit->mWorld, pObject);
+	}
+	
+	void push(T a){
+		cbuf.push(a);
+	}
+	void setKernel(T KB[],T KA[]){
+		for(int i=0;i<kernel_sizeB;i++)
+			KernelB[i] = KB[i];
+		for(int i=0;i<kernel_sizeA;i++)
+			KernelA[i] = KA[i];
+	}
+	void setKernelB(T val,int i){
+		assertv2(i<kernel_sizeB,"bigger than kernelB");
+		KernelB[i] = val;
+	}
+	void setKernelA(T val,int i){
+		assertv2(i<kernel_sizeA,"bigger than kernelA");
+		KernelA[i] = val;
+	}
+	T pushConvol(T a){
+		push(a);
+		return Convol();
+	}
+	T filter(T a){
+		push(a);
+		return Convol();
+	}
+	T Convol()
+	{
+		T sum=0.;
+		//get oldest sample from buffer
+		int pAl2 = cbuf.pointer ;
+		//pAl2 = pAl2%kernel_sizeB;
+		//if(pAl2 >= kernel_sizeB) {pAl2 = 0;}
+
+		int howmany = kernel_sizeB - pAl2;
+		for(int i=0; i < howmany; i++)
+			sum += KernelB[i]*cbuf.Buffer[pAl2 + i];
+		for(int i=0; i < pAl2; i++)
+			sum += KernelB[howmany + i]*cbuf.Buffer[i];
+
+		pAl2 = cbufout.pointer ;
+		//pAl2 = pAl2%kernel_sizeA;
+		//if(pAl2 >= kernel_sizeA) {pAl2 = 0;}
+		howmany = kernel_sizeA - pAl2;
+		for(int i=0; i < howmany; i++)
+			sum -= KernelA[i]*cbufout.Buffer[pAl2 + i];
+		for(int i=0; i < pAl2; i++)
+			sum -= KernelA[howmany + i]*cbufout.Buffer[i];
+			
+		//sum = zapgremlins(sum);
+		kill_denormals(sum);
+		cbufout.push(sum);
+		return sum;
+	}
+	T groupdelay(T f,T FS){
+		return ::groupdelay(f,KernelB,kernel_sizeB,KernelA,kernel_sizeA,FS);
+	}
+};
+// for float
 struct LTIv
 {
 	public:
@@ -720,6 +890,7 @@ struct LTIv
 	}
 };
 
+
 struct Thirian:public LTIv
 {
 	float D;
@@ -750,12 +921,7 @@ struct Thirian:public LTIv
 				double ak = (float)Nchoose((long)N,(long)k);
 				if(k%2==1)
 					ak = -ak;
-					/*
-				for(int n=0;n<=N;n++) {
-					ak *= ((double)D-(double)(N-n));
-					ak /= ((double)D-(double)(N-k-n));
-				}
-				*/
+
 				for(int n=0;n<k;n++)
 					ak *= ((double)D-(double)(N-n));
 				for(int i=0;i<k;i++)
@@ -763,16 +929,15 @@ struct Thirian:public LTIv
 				this->KernelA[k-1] = (float)ak;
 				this->KernelB[N-k] = (float)ak;
 			}
-			/*
-			for(int i=0;i<N+1;i++)
-				Print("KernelB %d %g\n",i,KernelB[i]);
-			for(int i=0;i<N;i++)
-				Print("KernelA %d %g\n",i,KernelA[i]);
-				*/
+
 			//Print("D es %g\n",D);
 		}
 	}
 };
+//////////////////////////////////////////////////////////////////////////
+/////////////// end of RTAlloc madness
+///////////////////////////////////////////////////////////////////////
+
 struct Biquad : public LTITv<3,2>
 {
 	enum biquadtype {
@@ -818,12 +983,12 @@ struct Biquad : public LTITv<3,2>
 template<int N>
 struct ThirianT : public LTITv<N+1,N>
 {
-	float D;
+	float D=-1.f;
 	ThirianT(){};//setcoeffs(0);};
 	void setcoeffs(float D){
-		//if(this->D != D){
-			if(D < N-1)
-				D = N-1;
+		if(this->D != D){
+			if(D < (float)(N-1))
+				D = (float)(N-1);
 			this->D = D;
 			this->KernelB[N] = 1;
 			for(int k=1;k<=N;k++) {
@@ -844,20 +1009,55 @@ struct ThirianT : public LTITv<N+1,N>
 				this->KernelB[N-k] = (float)ak;
 			}
 			this->dirty_grdel = true;
-		//}
+		}
 	}
+	void copy_coeffs(ThirianT<N> orig){
+		for(int i=0;i<N;i++){
+			this->KernelA[i] = orig.KernelA[i]; 
+			this->KernelB[i] = orig.KernelB[i]; 
+		}
+		this->D = orig.D;
+		this->KernelB[N] = 1;
+	}
+	void postD(){
+		Print("D %g (N-1) %g\n",this->D, (float)(N-1));
+	}
+	bool check(){
+		for(int k=0;k<N;k++){
+			if (this->KernelB[k]!=this->KernelA[N-1-k])
+				return false;
+		}
+		return true;
+	}
+};
+template<int size>
+struct AllPass2powT{
+    CircularBuffer2POWSizedT<size> delay;
+    int M;
+    float a;
+    AllPass2powT():M(size),a(0.7){}
+    void set_coeffs(int Mt,float at){
+        
+        M = std::min(size,std::max(1,Mt)) - 1;
+        a = std::min(1.0f,std::max(-1.0f,at));
+    }
+    float filter(float in){
+        float vo = delay.delay(M);
+        float v = in - a*vo;
+        delay.push(v);
+        return a*v + vo;
+    }
 };
 struct FilterC1C3 : public LTITv<1,1>
 {
-	float freq;
-	float c1;
-	float c3;
+	float freq=-1.f;
+	float c1=-1.f;
+	float c3=-1.f;
 	FilterC1C3(){c1 = 0;c3 = 0; freq = 0;};
 	void setcoeffs(float freq,float c1,float c3){
 		if(this->freq == freq && this->c1 == c1 && this->c3 == c3)
 			return;
-		//if(approximatelyEqual(this->freq,freq) && approximatelyEqual(this->c1,c1) && approximatelyEqual(this->c3,c3))
-			//return;
+
 			float g = 1.0 - c1/freq;
 			float b = 4.0*c3+freq;
 			float a1 = (-b+sqrt(b*b-16.0*c3*c3))/(4.0*c3);
@@ -874,12 +1074,11 @@ struct FilterC1C3 : public LTITv<1,1>
 };
 struct FilterT0TN : public FilterC1C3
 {
-	float t0;
-	float ftN;
+	float t0=-1.f;
+	float ftN=-1.f;
 	FilterT0TN():t0(0),ftN(0){};
 	void setcoeffs(float freq,float t0,float ftN){
-		//if(this->freq == freq && this->t0 == t0 && this->ftN == ftN)
-		if(approximatelyEqual(this->freq,freq) && approximatelyEqual(this->t0,t0) && approximatelyEqual(this->ftN,ftN))
+		if(this->freq == freq && this->t0 == t0 && this->ftN == ftN)
 			return;
 		//if(std::islessgreater(this->freq,freq) || std::islessgreater(this->t0,t0) || std::islessgreater(this->ftN,ftN)){
 			Print("this freq %g c1 %g c3 %g\n",this->freq - freq,this->t0-t0,this->ftN-ftN);
@@ -901,7 +1100,6 @@ template<typename Tdecay,int size,int sizedel>
 struct FDN_HH_Base{
 	Tdecay decay[size];
 	CircularBuffer2POWSizedT<sizedel> delay[size];
-	//void setcoeffs(float c1, float c3, float mix, float Fs){};
 	float mix,fac;
 	float o[size];
     int o_perm[size];
@@ -991,7 +1189,7 @@ struct FDN_HH_Base{
         }
     }
 };
-
+//FDNBase derived for C1C3
 template<int size,int sizedel>
 struct FDNC1C3: public FDN_HH_Base<FilterC1C3,size,sizedel>{
     float c1,c3;
@@ -1010,25 +1208,50 @@ struct FDNC1C3: public FDN_HH_Base<FilterC1C3,size,sizedel>{
 template<int M>
 struct ThirianDispersion{
 
-	float freq;
-	float B;
+	float freq=-1.f;
+	float B=-1.f;
+	float D=-1.f;
 	ThirianT<2> dispersion[M];
-	void setcoeffs(float freq,float B){
-		if(B==0){
-			this->B = 0.0;
+	void setcoeffs(float freqf,float Bf){
+		
+		if(Bf==0.0f){
+			this->B = 0.0f;
+			//Print("Bf is zero %g\n",Bf);
 			return;
 		}
 
-		if(this->freq==freq && this->B==B)
+		if(this->freq==freqf && this->B==Bf){
+			//Print("Bf is == %g freqf %g\n",Bf,freqf);
 			return;
-		float D = ValimakiDispersion(B,freq,M);
-		//if(D <=1)
-			//Print("D es %g\n",D);
-		for(int i=0; i<M ;i++)
-			dispersion[i].setcoeffs(D);
-		this->freq = freq;
-		this->B = B;
+		}
+		
+		this->D = ValimakiDispersion(Bf,freqf,M);
+		if(this->D < (float)(1))
+				this->D = (float)(1);
+		
+		dispersion[0].setcoeffs(this->D);
+		for(int i=1; i<M ;i++)
+			dispersion[i].copy_coeffs(dispersion[0]);
 
+		this->freq = freqf;
+		this->B = Bf;
+
+	}
+	void post(){
+		for(int i=0; i<M ;i++){
+			Print("ThirianDispersion %d freq %g B %g D %g\n",i,freq,B,D);
+			dispersion[i].postD();
+			dispersion[i].postKernel();
+		}
+	}
+	bool check(){
+		for(int i=0; i<M ;i++){
+			if (dispersion[i].D!=this->D)
+				return false;
+			if(!dispersion[i].check())
+				return false;
+		}
+		return true;
 	}
 	float groupdelay(float FS){
 		if(B==0)
@@ -1050,7 +1273,7 @@ struct ThirianDispersion{
 	}
 };
 struct DCBlocker:public LTITv<2,1>{
-	float R;
+	float R=-1.f;
 	DCBlocker():R(0){setcoeffs(0.995);};
 	void setcoeffs(float R){
 		if(this->R == R)
@@ -1063,7 +1286,9 @@ struct DCBlocker:public LTITv<2,1>{
 		this->dirty_grdel = true;
 	}
 };
-
+/////////////////////////////////////////
+// KL_Junction stuff with RTAlloc 
+///////////////////////////////////////////////
 struct KL_Junction{
     Unit * unit;
     float k,one_plus_k,one_minus_k;
@@ -1296,4 +1521,4 @@ class TUBE{
         outL = loss*Lline.delay(del);
     }
 };
-#endif
+#endif //__dwg_sc3__

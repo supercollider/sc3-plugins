@@ -15,7 +15,7 @@ Classmethods::
 method::ar
 
 argument::freq
-Sound frequency.(min 1 Hz)
+Sound frequency.(min 10 Hz)
 
 argument::velb
 Bow velocity.

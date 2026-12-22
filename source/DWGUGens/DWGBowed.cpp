@@ -196,7 +196,7 @@ float hyperbolicbow(float deltav,float fb){
 
 int DWGBowed::SolveHyperbolicm1(float vdeltap,float fb,float &sol){
 	//Z=Z*0.5;
-	float Zx2 = 2*Z;
+	float Zx2 = this->Z*2;
 	float c2 = -Zx2;
 	float c1 = -Zx2*(vdeltap - mue) + fb*mud;
 	float c0 = 0.2*(Zx2*vdeltap - fb*mus);
@@ -217,7 +217,7 @@ int DWGBowed::SolveHyperbolicm1(float vdeltap,float fb,float &sol){
 
 int DWGBowed::SolveHyperbolicM1(float vdeltap,float fb,float &sol){
 	//Z=Z*0.5;
-	float Zx2 = Z*2;
+	float Zx2 = this->Z*2;
 	float c2 = Zx2;
 	float c1 = Zx2*(vdeltap + mue) + fb*mud;
 	float c0 = 0.2*(Zx2*vdeltap + fb*mus);
@@ -235,7 +235,8 @@ int DWGBowed::SolveHyperbolicM1(float vdeltap,float fb,float &sol){
 			return 0;
 	}
 }
-#define show(aa) Print("%s Z %g vdeltap %g fb %g\n",aa,Z,vdeltap,fb)
+
+#define show(aa) Print("%s Z %g vdeltap %g vb %g vsr %g fb %g\n",aa,Z,vdeltap,vb,vsr_plus_vsl,fb)
 //#define show(aa) ((void)0)
 float DWGBowed::Bow2(float vb,float fb,float vsr_plus_vsl){
 	float vdeltap = vb - (vsr_plus_vsl);
@@ -319,21 +320,19 @@ void DWGBowed_next(DWGBowed *unit, int inNumSamples)
 {
 
 	float *out = OUT(0);
-	float freq = std::max(ZIN0(0),1.0f);
+	float freq = std::max(ZIN0(0),10.0f);
 	float bowvelocity = ZIN0(1);
 	float bowforce = ZIN0(2);
 	float trig = ZIN0(3);
 	float pos = ZIN0(4);
 
 	float c1 = ZIN0(6);
-	float c3 = std::max(ZIN0(7),(float)1e-9);
-	unit->Z = ZIN0(8);
+	float c3 = std::max(ZIN0(7),0.1f);
+	unit->Z = std::max(ZIN0(8),0.1f);
 	float B = ZIN0(9)/100000;
 
 	unit->disper.setcoeffs(freq,B);
 	float disperdelay = unit->disper.groupdelay(SAMPLERATE);
-	//Print("disperdellay %g\n",disperdelay);
-	
 	unit->Loss.setcoeffs(freq,c1,c3);
 	float lossdelay = unit->Loss.groupdelay(freq,SAMPLERATE);
 	float deltot = SAMPLERATE/freq;
@@ -359,7 +358,7 @@ void DWGBowed_next(DWGBowed *unit, int inNumSamples)
 		unit->DWGF[1].push(-PMAS2);
 		unit->DWGF[0].push(-PMENOS);
 		
-		out[i] =  PMAS ;//+ PMAS2;
+		out[i] =  PMAS ;
 		
 	}
 	unit->Release(trig,out,inNumSamples);
@@ -369,17 +368,17 @@ void DWGBowedTor_next(DWGBowedTor *unit, int inNumSamples)
 {
 
 	float *out = OUT(0);
-	float freq = std::max(ZIN0(0),1.0f);
+	float freq = std::max(ZIN0(0),10.0f);
 	float bowvelocity = ZIN0(1);
 	float bowforce = ZIN0(2);
 	float trig = ZIN0(3);
 	float pos = ZIN0(4);
 
 	float c1 = ZIN0(6);
-	float c3 = std::max(ZIN0(7),(float)1e-9);
+	float c3 = std::max(ZIN0(7),0.1f);
 
 	int inslot = 8;
-	unit->Ztra = ZIN0(inslot++);
+	unit->Ztra = std::max(ZIN0(inslot++),0.1f);
 	float B = ZIN0(inslot++)/100000;
 	float mistune = ZIN0(inslot++);
 	float c1tor = ZIN0(inslot++);
@@ -451,14 +450,14 @@ void DWGBowedSimple_next(DWGBowedSimple *unit, int inNumSamples)
 {
 
 	float *out = OUT(0);
-	float freq = std::max(ZIN0(0),1.0f);
+	float freq = std::max(ZIN0(0),10.0f);
 	float bowvelocity = ZIN0(1);
 	float bowforce = ZIN0(2);
 	float trig = ZIN0(3);
 	float pos = ZIN0(4);
 
 	float c1 = ZIN0(6);
-	float c3 = std::max(ZIN0(7),(float)1e-9);
+	float c3 = std::max(ZIN0(7),0.1f);
 
 	
 	unit->Loss.setcoeffs(freq,c1,c3);
@@ -494,14 +493,14 @@ void DWGBowedStk_next(DWGBowedStk *unit, int inNumSamples)
 {
 
 	float *out = OUT(0);
-	float freq = std::max(ZIN0(0),1.0f);
+	float freq = std::max(ZIN0(0),10.0f);
 	float bowvelocity = ZIN0(1);
 	float bowforce = ZIN0(2);
 	float trig = ZIN0(3);
 	float pos = ZIN0(4);
 
 	float c1 = ZIN0(6);
-	float c3 = std::max(ZIN0(7),(float)1e-9);
+	float c3 = std::max(ZIN0(7),0.1f);
 
 	
 	unit->Loss.setcoeffs(freq,c1,c3);

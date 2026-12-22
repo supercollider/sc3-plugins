@@ -221,8 +221,8 @@ handle_failure:
 	return NULL;
 }
 
-///////////////////////////
-//Circular Buffer
+///////////////////////////////////////
+//Circular Buffer for RTAlloc instead of templated circular buffers (Only SonLPC uses it!!)
 
 CircularBufferBase::CircularBufferBase(Unit * unit,int size){
 		this->unit = unit;
@@ -282,5 +282,4 @@ CircularBufferBase::~CircularBufferBase(){
 		return this->Buffer[pAl2];
 	}
 ////////////////////////////////////////
-
 
