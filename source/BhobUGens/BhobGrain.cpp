@@ -78,7 +78,8 @@ static float cubicinterp(float x, float y0, float y1, float y2, float y3)
 }
 */
 
-constexpr auto NO_BUFFER = -1e9f;
+// Never a valid buffer number. This must be an integer: a negative float is not representable as uint32.
+constexpr uint32 NO_BUFFER = 0xffffffff;
 
 #define GRAIN_BUF                                                                                                      \
     SndBuf* buf = bufs + bufnum;                                                                                       \
