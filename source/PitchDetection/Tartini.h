@@ -58,7 +58,7 @@ struct Tartini : public Unit  {
 #elif SC_FFT_VDSP
 	int m_whichfftindex;
 	int log2n; 
-	float m_nyquist; 
+	float* powerSpec;
 	
 #endif
 	

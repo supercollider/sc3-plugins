@@ -183,7 +183,6 @@ void Tartini_Ctor( Tartini* unit ) {
 	
 	unit->dataTemp = (float*)RTAlloc(unit->mWorld, sizeof(float) * n);
 	unit->autocorrTime = (float*)RTAlloc(unit->mWorld, sizeof(float) * size);
-	unit->autocorrFFT  = (float*)RTAlloc(unit->mWorld, sizeof(float) * size);
 	
 //	unit->dataTemp = (float*)fftwf_malloc(sizeof(float) * n);
 //	unit->autocorrTime = (float*)fftwf_malloc(sizeof(float) * size);
@@ -191,10 +190,12 @@ void Tartini_Ctor( Tartini* unit ) {
 	
 	
 #if SC_FFT_FFTW
+	unit->autocorrFFT  = (float*)RTAlloc(unit->mWorld, sizeof(float) * size);
 	unit->planAutocorrTime2FFT = fftwf_plan_r2r_1d(size, unit->autocorrTime, unit->autocorrFFT, FFTW_R2HC, FFTW_ESTIMATE);
 	unit->planAutocorrFFT2Time = fftwf_plan_r2r_1d(size, unit->autocorrFFT, unit->autocorrTime, FFTW_HC2R, FFTW_ESTIMATE);
 #elif SC_FFT_VDSP	
 	unit->log2n = fftAllowedSizes[unit->m_whichfftindex]; //LOG2CEIL(size)	
+	unit->powerSpec = (float *)RTAlloc(unit->mWorld, sizeof(float) * size);
 
 #endif
 	
@@ -213,6 +214,9 @@ void Tartini_Dtor(Tartini *unit) {
 #if SC_FFT_FFTW	
     fftwf_destroy_plan(unit->planAutocorrFFT2Time);
     fftwf_destroy_plan(unit->planAutocorrTime2FFT);
+	RTFree(unit->mWorld, unit->autocorrFFT);
+#elif SC_FFT_VDSP
+	RTFree(unit->mWorld, unit->powerSpec);
 #endif	
 //    fftwf_free(unit->autocorrFFT);
 //    fftwf_free(unit->autocorrTime);
@@ -220,7 +224,6 @@ void Tartini_Dtor(Tartini *unit) {
 
 	//fftwf_free(unit->output);
 	//	fftwf_free(unit->input);
-	RTFree(unit->mWorld, unit->autocorrFFT);
     RTFree(unit->mWorld, unit->autocorrTime);
     RTFree(unit->mWorld, unit->dataTemp);
 	RTFree(unit->mWorld, unit->output);
@@ -363,10 +366,9 @@ void dofft(Tartini *unit) {
 	
 	int j;
 	int size=unit->size;
-	float * autocorrFFT= unit->autocorrFFT; //results of FFT
-	
 	
 #if SC_FFT_FFTW	
+	float * autocorrFFT= unit->autocorrFFT; //results of FFT
 	fftwf_execute(unit->planAutocorrTime2FFT);
 
 	//do half of the calculations
@@ -381,6 +383,7 @@ void dofft(Tartini *unit) {
 #else
 	
 	float * autocorrTime= unit->autocorrTime; //input to FFT
+	float *power = unit->powerSpec;           //per-unit buffer
 	
 	//different packing: as complex data	
 	//leave junk data in FFT_VSP_MAXSIZE, just prepare up to size
@@ -390,25 +393,21 @@ void dofft(Tartini *unit) {
 	}
 	
 	// Now the actual FFT; out of place COMPLEX to COMPLEX FFT
-	vDSP_fft3_zop(fftSetup3[unit->m_whichfftindex], &splitBuf, 1, &splitBuf2, 1, unit->log2n, 1);
-	
-	unit->m_nyquist = splitBuf2.realp[size/2]; 
-	
-	// Copy the data to the public output buf, transforming it back out of "split" representation
-	vDSP_ztoc(&splitBuf2, 1, (DSPComplex*)autocorrFFT, 2, size >> 1);
-	
-	//NO SCALING REQUIRED FOR FORWARDS FFT if complex rather  than real input
-	//http://developer.apple.com/library/ios/#documentation/Performance/Conceptual/vDSP_Programming_Guide/UsingFourierTransforms/UsingFourierTransforms.html
-	//float scale = 0.5f;
-	//vDSP_vsmul(autocorrFFT, 1, &scale, autocorrFFT, 1, size);
+	vDSP_fft3_zop(fftSetup3[unit->m_whichfftindex], &splitBuf, 1, &splitBuf2, 1, unit->log2n, FFT_FORWARD);
 
-	//do half of the calculations
-	for(j=1; j<size/4; ++j) {
-		float val1= autocorrFFT[2*j];
-		float val2= autocorrFFT[2*j+1];
-		
-		autocorrFFT[j] = (val1*val1) + (val2*val2); 
-		autocorrFFT[size-j] = 0.0f;
+	// DC (real) and Nyquist (real for even size)
+	power[0] = splitBuf2.realp[0] * splitBuf2.realp[0];
+	if ((size & 1) == 0) {
+		float nyqRe = splitBuf2.realp[size / 2];
+		float nyqIm = splitBuf2.imagp[size / 2];
+		power[size / 2] = nyqRe * nyqRe + nyqIm * nyqIm;
+	}
+
+	// positive frequency power spectrum
+	for (j = 1; j < size / 2; ++j) {
+		float re = splitBuf2.realp[j];
+		float im = splitBuf2.imagp[j];
+		power[j] = re * re + im * im;
 	}
 #endif
 
@@ -420,11 +419,10 @@ void inversefft(Tartini *unit) {
 	int j;
 	int size=unit->size;
 	
+#if SC_FFT_FFTW	
+
 	int start= size/4;
 	float * autocorrFFT= unit->autocorrFFT; //results of FFT
-
-#if SC_FFT_FFTW	
-	
 	
 	for(j=start; j<size/2; j++) {
 		float val1= autocorrFFT[j];
@@ -443,29 +441,25 @@ void inversefft(Tartini *unit) {
 #else
 	
 	float * autocorrTime= unit->autocorrTime; //input to FFT
-	
-	for(j=start; j<size/2; j++) {
-		float val1= autocorrFFT[2*j];
-		float val2= autocorrFFT[2*j+1];
-		
-		autocorrFFT[j] = (val1*val1) + (val2*val2); 
-		autocorrFFT[size-j] = 0.0f;
-		
-	}
-	
-	autocorrFFT[0] = autocorrFFT[0]*autocorrFFT[0];	//dc
+	const float *power = unit->powerSpec;     //per-unit buffer
 
-	float nyquist = unit->m_nyquist; 
-	
-	autocorrFFT[size/2] = nyquist*nyquist; //autocorrFFT[size/2]*autocorrFFT[size/2];	//nyquist, packed format from vDSP
-	
-	//leave junk data in FFT_VSP_MAXSIZE, just prepare up to size
-	for(j=0; j<size; ++j) {
-		splitBuf.realp[j] = autocorrFFT[j]; 
-		splitBuf.imagp[j] = 0.0f; 
+	splitBuf.realp[0] = power[0];
+	splitBuf.imagp[0] = 0.0f;
+
+	for (int j = 1; j < size / 2; ++j) {
+		float p = power[j];
+		splitBuf.realp[j] = p;
+		splitBuf.realp[size - j] = p; // Hermitian symmetry for real power
+		splitBuf.imagp[j] = 0.0f;
+		splitBuf.imagp[size - j] = 0.0f;
+	}
+
+	if ((size & 1) == 0) {
+		splitBuf.realp[size / 2] = power[size / 2];
+		splitBuf.imagp[size / 2] = 0.0f;
 	}
 	
-	vDSP_fft3_zop(fftSetup3[unit->m_whichfftindex], &splitBuf, 1, &splitBuf2, 1, unit->log2n, 0);
+	vDSP_fft3_zop(fftSetup3[unit->m_whichfftindex], &splitBuf, 1, &splitBuf2, 1, unit->log2n, FFT_INVERSE);
 	
 	
 	for(j=0; j<size; j++) {
