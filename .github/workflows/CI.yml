@@ -56,16 +56,12 @@ jobs:
           - name: Windows-32bit
             os: windows-2022
             cmake-flags: '-G "Visual Studio 17 2022" -A Win32'
-            vcpkg-triplet: 'x86-windows-static-md'
             cache-path: '~/AppData/Local/ccache'
-            vcpkg-cache-path: '~/AppData/Local/vcpkg/archives'
             
           - name: Windows-64bit
             os: windows-2022
             cmake-flags: '-G "Visual Studio 17 2022" -A x64'
-            vcpkg-triplet: 'x64-windows-static-md-release'
             cache-path: '~/AppData/Local/ccache'
-            vcpkg-cache-path: '~/AppData/Local/vcpkg/archives'
 
     env:
       SC_SRC_PATH: ${{ github.workspace }}/supercollider
@@ -113,7 +109,7 @@ jobs:
         restore-keys: vcpkg-${{ matrix.name }}-
     - name: install Linux dependencies
       if: runner.os == 'Linux'
-      run: sudo apt-get install --yes libfftw3-dev ccache
+      run: sudo apt-get install --yes ccache
     - name: install macOS dependencies
       if: runner.os == 'macOS'
       run: brew install ccache
