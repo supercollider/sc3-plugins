@@ -37,7 +37,7 @@ PO Box 56, Dunedin 9015, New Zealand.
 
 ***************************************************************************/
 
-//Using FFTW, also GNU GPL
+//Using SuperCollider's FFT interface
 
 //This file is part of MachineListening. Copyright (C) 2006  Nicholas M.Collins distributed under the terms of the GNU General Public License full notice in file MachineListening.license
 
@@ -46,6 +46,7 @@ PO Box 56, Dunedin 9015, New Zealand.
 
 // parameters- in, threshold (k-rate),  n (i-rate), k (i-rate), overlap (i-rate), smallcutoff(k-rate)
 
+#include <vector>
 #include "PitchDetection.h"
 
 
@@ -56,16 +57,6 @@ void inversefft(Tartini *unit);
 void nsdf(Tartini *unit);
 void peakpicking(Tartini *unit);
 
-
-#if SC_FFT_VDSP
-#define FFT_VSP_MAXSIZE 3072
-static int fftAllowedSizes[3] = {8,9,10}; //{256,512,1024}; 
-static FFTSetup fftSetup3[3]; // vDSP setups, one per FFT size, allowing 512 + 256, 1024 + 512, 2048 + 1024
-static COMPLEX_SPLIT splitBuf; // input buf for vDSP FFT
-static COMPLEX_SPLIT splitBuf2; // output buf
-
-#endif
-
 void setupTartini(InterfaceTable * inTable) {
 
 	ft= inTable;
@@ -74,34 +65,9 @@ void setupTartini(InterfaceTable * inTable) {
 	//for Tartini
 	
 	DefineDtorUnit(Tartini);
-	//	prepareFFTW(1024+512);
-	//	prepareFFTW(512+256);
-	//	prepareFFTW(2048+1024);
-	
-	
-	#if SC_FFT_VDSP
-	
-	for (int i=0; i<3; ++i) {
-		fftSetup3[i] = vDSP_create_fftsetup(fftAllowedSizes[i],FFT_RADIX3);  //FFT has size 3*(2**n), SC_fftlib.cpp can't support this easily
-		if(fftSetup3[i] == NULL)
-			printf("FFT ERROR: Mac vDSP library could not allocate FFT setup for size %i\n", 1<<i);
-	}
-		
-	splitBuf.realp = (float*) malloc ( FFT_VSP_MAXSIZE * sizeof(float) );
-	splitBuf.imagp = (float*) malloc ( FFT_VSP_MAXSIZE * sizeof(float) );
-	splitBuf2.realp = (float*) malloc ( FFT_VSP_MAXSIZE * sizeof(float) );
-	splitBuf2.imagp = (float*) malloc ( FFT_VSP_MAXSIZE * sizeof(float) );
-
-	#endif
 }
 
-
-
-
-
 void Tartini_Ctor( Tartini* unit ) {
-	
-	//int i;
 	
 	double samplingrate = unit->mWorld->mSampleRate; //SAMPLERATE; //unit->mWorld->mFullRate->mSampleRate
 	unit->blocklength= unit->mWorld->mFullRate.mBufLength; //BUFLENGTH; 
@@ -119,34 +85,6 @@ void Tartini_Ctor( Tartini* unit ) {
 	
 	if(k>n) k=n;
 	
-	//HARD CODED FOR INITIAL TESTS	
-#if SC_FFT_VDSP
-	
-	switch(n) {
-		case 2048: 
-			k= 1024; 
-			//m_whichfftindex = 2;
-			break;
-		case 1024:
-			k=512;
-			//m_whichfftindex = 1;
-			break;
-		case 512:
-			k=256;
-			//m_whichfftindex = 0; 
-			break;
-		default:
-			n= 2048;
-			k=1024;
-			//printf("Tartini: should never occur, OS X use of vDSP requires n = 2048, 1024, 512, you choose %d \n",n);
-			break;
-	}
-	
-	unit->m_whichfftindex = LOG2CEIL(k)-8;
-
-#endif	
-	
-	
 	if (overlap<0) overlap=0;
 	
 	//allow time for amortisation
@@ -155,8 +93,7 @@ void Tartini_Ctor( Tartini* unit ) {
 	//int n=2048;
 	//int k = (n + 1) / 2; //will lead to odd FFT 3072 or 1536 points, cheaper if power of 2
 	int size = n + k;
-	
-
+	int fftSize = NEXTPOWEROFTWO(size); // Zero-padded power-of-2 transform size
 	
 	//unit->nover2=  (n + 1) / 2;
 	unit->overlap= overlap; //unit->nover2; 
@@ -169,10 +106,8 @@ void Tartini_Ctor( Tartini* unit ) {
 	unit->n= n;
 	unit->k= k;
 	unit->size=size;
-
-
 	
-	//unit->freqPerBin=freqPerBin;
+	unit->fftSize = fftSize;
 	unit->rate=samplingrate;
 	
 	unit->m_bufWritePos = 0;
@@ -182,22 +117,13 @@ void Tartini_Ctor( Tartini* unit ) {
 	unit->input = (float*)RTAlloc(unit->mWorld, sizeof(float) * n);
 	
 	unit->dataTemp = (float*)RTAlloc(unit->mWorld, sizeof(float) * n);
-	unit->autocorrTime = (float*)RTAlloc(unit->mWorld, sizeof(float) * size);
-	unit->autocorrFFT  = (float*)RTAlloc(unit->mWorld, sizeof(float) * size);
+	unit->autocorrTime = (float*)RTAlloc(unit->mWorld, sizeof(float) * fftSize); // Time-domain buffer holds [0..n-1] signal, [n..fftSize-1] zero-padded
+	unit->autocorrFFT  = (float*)RTAlloc(unit->mWorld, sizeof(float) * fftSize); // SC half-complex spectrum buffer has fftSize floats: [DC, Nyquist, Re1, Im1, ...]
 	
-//	unit->dataTemp = (float*)fftwf_malloc(sizeof(float) * n);
-//	unit->autocorrTime = (float*)fftwf_malloc(sizeof(float) * size);
-//	unit->autocorrFFT  = (float*)fftwf_malloc(sizeof(float) * size);
-	
-	
-#if SC_FFT_FFTW
-	unit->planAutocorrTime2FFT = fftwf_plan_r2r_1d(size, unit->autocorrTime, unit->autocorrFFT, FFTW_R2HC, FFTW_ESTIMATE);
-	unit->planAutocorrFFT2Time = fftwf_plan_r2r_1d(size, unit->autocorrFFT, unit->autocorrTime, FFTW_HC2R, FFTW_ESTIMATE);
-#elif SC_FFT_VDSP	
-	unit->log2n = fftAllowedSizes[unit->m_whichfftindex]; //LOG2CEIL(size)	
+	SCWorld_Allocator alloc(ft, unit->mWorld);
+	unit->scfft_fwd = scfft_create(fftSize, fftSize, kRectWindow, unit->autocorrTime, unit->autocorrFFT, kForward, alloc);
+	unit->scfft_inv = scfft_create(fftSize, fftSize, kRectWindow, unit->autocorrFFT, unit->autocorrTime, kBackward, alloc);
 
-#endif
-	
 	unit->m_currfreq=440;  
 	unit->m_hasfreq=0;
 	
@@ -209,17 +135,15 @@ void Tartini_Ctor( Tartini* unit ) {
 }
 
 void Tartini_Dtor(Tartini *unit) {
-	
-#if SC_FFT_FFTW	
-    fftwf_destroy_plan(unit->planAutocorrFFT2Time);
-    fftwf_destroy_plan(unit->planAutocorrTime2FFT);
-#endif	
-//    fftwf_free(unit->autocorrFFT);
-//    fftwf_free(unit->autocorrTime);
-//    fftwf_free(unit->dataTemp);
-
-	//fftwf_free(unit->output);
-	//	fftwf_free(unit->input);
+	SCWorld_Allocator alloc(ft, unit->mWorld);
+	if (unit->scfft_inv) {
+		scfft_destroy(unit->scfft_inv, alloc);
+		unit->scfft_inv = nullptr;
+	}
+	if (unit->scfft_fwd) {
+		scfft_destroy(unit->scfft_fwd, alloc);
+		unit->scfft_fwd = nullptr;
+	}
 	RTFree(unit->mWorld, unit->autocorrFFT);
     RTFree(unit->mWorld, unit->autocorrTime);
     RTFree(unit->mWorld, unit->dataTemp);
@@ -301,9 +225,9 @@ void preparefft(Tartini *unit, float* in) {
 		Copy(n, fftbuf, preparefftbuf);
 		Copy(n, input , preparefftbuf);
 		
-		//zero padding: zero the top k elements
-		int size=unit->size;
-		Clear(size-n, fftbuf+n);
+		//zero padding: full power-of-2 FFT size, not just size - n
+		int fftSize = unit->fftSize;
+		Clear(fftSize-n, fftbuf+n);
 		
 		//proving that fftw FFT doesn't do anything to input data array! 
 		//	
@@ -361,145 +285,47 @@ void preparefft(Tartini *unit, float* in) {
 //I've split the autocorr calculation over two functions, as below, for amortisation, hence a small amount of repeated code
 void dofft(Tartini *unit) {
 	
-	int j;
-	int size=unit->size;
-	float * autocorrFFT= unit->autocorrFFT; //results of FFT
-	
-	
-#if SC_FFT_FFTW	
-	fftwf_execute(unit->planAutocorrTime2FFT);
-
-	//do half of the calculations
-	for(j=1; j<size/4; ++j) {
-		float val1= autocorrFFT[j];
-		float val2= autocorrFFT[size-j];
-		
-		autocorrFFT[j] = (val1*val1) + (val2*val2); 
-		autocorrFFT[size-j] = 0.0f;
-	}
-	
-#else
-	
-	float * autocorrTime= unit->autocorrTime; //input to FFT
-	
-	//different packing: as complex data	
-	//leave junk data in FFT_VSP_MAXSIZE, just prepare up to size
-	for(j=0; j<size; ++j) {
-		splitBuf.realp[j] = autocorrTime[j]; 
-		splitBuf.imagp[j] = 0.0f; 
-	}
-	
-	// Now the actual FFT; out of place COMPLEX to COMPLEX FFT
-	vDSP_fft3_zop(fftSetup3[unit->m_whichfftindex], &splitBuf, 1, &splitBuf2, 1, unit->log2n, 1);
-	
-	unit->m_nyquist = splitBuf2.realp[size/2]; 
-	
-	// Copy the data to the public output buf, transforming it back out of "split" representation
-	vDSP_ztoc(&splitBuf2, 1, (DSPComplex*)autocorrFFT, 2, size >> 1);
-	
-	//NO SCALING REQUIRED FOR FORWARDS FFT if complex rather  than real input
-	//http://developer.apple.com/library/ios/#documentation/Performance/Conceptual/vDSP_Programming_Guide/UsingFourierTransforms/UsingFourierTransforms.html
-	//float scale = 0.5f;
-	//vDSP_vsmul(autocorrFFT, 1, &scale, autocorrFFT, 1, size);
-
-	//do half of the calculations
-	for(j=1; j<size/4; ++j) {
-		float val1= autocorrFFT[2*j];
-		float val2= autocorrFFT[2*j+1];
-		
-		autocorrFFT[j] = (val1*val1) + (val2*val2); 
-		autocorrFFT[size-j] = 0.0f;
-	}
-#endif
+	scfft_dofft(unit->scfft_fwd);
 
 	unit->m_amortisationstate=1; //on	
 }
 
 void inversefft(Tartini *unit) {
 
-	int j;
-	int size=unit->size;
-	
-	int start= size/4;
+	int fftSize = unit->fftSize;
 	float * autocorrFFT= unit->autocorrFFT; //results of FFT
 
-#if SC_FFT_FFTW	
-	
-	
-	for(j=start; j<size/2; j++) {
-		float val1= autocorrFFT[j];
-		float val2= autocorrFFT[size-j];
-		
-		autocorrFFT[j] = (val1*val1) + (val2*val2); 
-		autocorrFFT[size-j] = 0.0f;
-	}
+	// DC and Nyquist are purely real in SC's packed layout
 	autocorrFFT[0] = autocorrFFT[0]*autocorrFFT[0];
-	autocorrFFT[size/2] = autocorrFFT[size/2]*autocorrFFT[size/2];
-	
+	autocorrFFT[1] = autocorrFFT[1]*autocorrFFT[1];
 
-			//Do an inverse FFT
-	fftwf_execute(unit->planAutocorrFFT2Time);
-	
-#else
-	
-	float * autocorrTime= unit->autocorrTime; //input to FFT
-	
-	for(j=start; j<size/2; j++) {
-		float val1= autocorrFFT[2*j];
-		float val2= autocorrFFT[2*j+1];
-		
-		autocorrFFT[j] = (val1*val1) + (val2*val2); 
-		autocorrFFT[size-j] = 0.0f;
-		
+	// Bins 1 .. fftSize/2 - 1 are stored as interleaved (Re, Im) pairs
+	for (int bin = 1; bin < fftSize / 2; ++bin) {
+		float re = autocorrFFT[2 * bin];
+		float im = autocorrFFT[2 * bin + 1];
+		autocorrFFT[2 * bin] = (re * re) + (im * im);
+		autocorrFFT[2 * bin + 1] = 0.0f;
 	}
-	
-	autocorrFFT[0] = autocorrFFT[0]*autocorrFFT[0];	//dc
 
-	float nyquist = unit->m_nyquist; 
-	
-	autocorrFFT[size/2] = nyquist*nyquist; //autocorrFFT[size/2]*autocorrFFT[size/2];	//nyquist, packed format from vDSP
-	
-	//leave junk data in FFT_VSP_MAXSIZE, just prepare up to size
-	for(j=0; j<size; ++j) {
-		splitBuf.realp[j] = autocorrFFT[j]; 
-		splitBuf.imagp[j] = 0.0f; 
-	}
-	
-	vDSP_fft3_zop(fftSetup3[unit->m_whichfftindex], &splitBuf, 1, &splitBuf2, 1, unit->log2n, 0);
-	
-	
-	for(j=0; j<size; j++) {
-		autocorrTime[j] = splitBuf2.realp[j];
-	}
-	
-	//No scaling required because later comparative stage does this, otherwise IFFT would be divided by size
-	//float scale = 1.0/((float) size) ;
-	//vDSP_vsmul(autocorrTime, 1, &scale, autocorrTime, 1, size);
-
-	
-#endif
-	
-	
+	scfft_doifft(unit->scfft_inv);
 }
 
 //amortised
 void nsdf(Tartini *unit) {
 	
 	int j;
-	int size=unit->size;
 
 	float * autocorrTime= unit->autocorrTime; //results ofinverse FFT
 	float * output= unit->output;
-	float fsize_rec = 1.f / float(size);
 	//buffer for k outputs (512 autocorr coefficients- check if same if take 2048 point autocorr?)
 	
 	int k= unit->k;
 	int n= unit->n;
 	
-	for(float *p1=output, *p2=autocorrTime+1; p1<output+k;)
-	    *p1++ = *p2++ * fsize_rec;
-	//    
-	double sumSq= double(autocorrTime[0]) * double(fsize_rec);
+	for (j = 0; j < k; ++j) {
+		output[j] = autocorrTime[j + 1];
+	}
+	double sumSq = double(autocorrTime[0]);
 	
 	//NSDF
 	double sumRightSq = sumSq, sumLeftSq = sumSq;
@@ -513,7 +339,8 @@ void nsdf(Tartini *unit) {
 		sumLeftSq  -= left*left;
 		sumRightSq -= right*right;
 		//output[j] = 1.0 - (sumLeftSq + sumRightSq - 2*output[j]) / (sumLeftSq + sumRightSq);
-		output[j] *= 2.f / static_cast<float>(sumLeftSq + sumRightSq);
+		double denom = sumLeftSq + sumRightSq;
+		output[j] = (denom > 0.0) ? static_cast<float>((2.0 * output[j]) / denom) : 0.0f;
 	}
 	
 	//now have k lags efficiently calculated, peak picking time
@@ -539,9 +366,6 @@ inline void parabolaTurningPoint2(float y_1, float y0, float y1, float xOffset, 
 		*y = y0;
 	}
 }
-
-
-#include <vector>
 
 //can move vectors to permanent membership, clear each time used
 
@@ -678,7 +502,7 @@ void peakpicking(Tartini *unit) {
 	float fundamentalFreq = float(freq);
 	
 	//was unit->m_hasfreq= 1, Dan Stowell spotted this quick fix:
-	unit->m_hasfreq = periodEstimatesAmp[iterPos]; // According to McLeod (2005), the "clarity" (between 0 and 1) is simply this value
+	unit->m_hasfreq = periodEstimatesAmp[choosenMaxIndex]; // According to McLeod (2005), the "clarity" (between 0 and 1) is simply this value
 	
 	unit->m_currfreq= fundamentalFreq;
 	

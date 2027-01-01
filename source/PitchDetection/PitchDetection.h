@@ -24,7 +24,6 @@
 
 #include "SC_PlugIn.h"
 #include "SC_fftlib.h"
-//#include <fftw3.h>
 
 //global data
 

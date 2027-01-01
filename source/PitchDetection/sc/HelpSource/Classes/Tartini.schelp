@@ -13,10 +13,6 @@ In technical terms, this UGen calculates a modified autocorrelation function fol
 The algorithm is based on the following paper:
 Philip McLeod and Geoff Wyvill (2005) emphasis::"A Smarter Way to Find Pitch"::. ICMC Proceedings; 138-141.
 
-Note::
-For the default and standard values of N and k (512 and 256, 1024 and 512, 2048 and 1024) initialisation time of the UGen at run-time should be fast (due to precalculation when the plug-in loads). BUT, for nonstandard choices, the first time you instantiate a UGen there will be a CPU spike. strong::ADVANCED::- hack the code in the load() function to choose your own standard precalculated FFT sizes for fftw.
-::
-
 
 Classmethods::
 
@@ -35,10 +31,10 @@ argument::threshold
 In autocorrelation function peak picking, chooses first peak within this threshold of the maximum peak. Leave it at 0.93 by default.
 
 argument::n
-data window size (on OS X without fftw, only 2048, 1024 and 512 supported, and k must be n/2)
+data window size.
 
 argument::k
-autocorrelation lags, actual FFT size will be n+k (this may lead to nonstandard non-power of 2 FFTs, fftw copes, don't worry about it...). It is recommended by Phil McLeod that you keep k at n/2 (if you set k=0 you will get that default) else at most 3*n/4.
+autocorrelation lags, actual FFT size will be n+k (this may lead to nonstandard non-power of 2 FFTs, internally this is padded to fit power of 2 FFT sizes). It is recommended by Phil McLeod that you keep k at n/2 (if you set k=0 you will get that default) else at most 3*n/4.
 
 argument::overlap
 overlap size in samples (ie, 1024 window, 256 overlap means advance by 768 samples each time)
